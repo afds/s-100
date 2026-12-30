@@ -1,5 +1,5 @@
 // Feature geometry in lon/lat from the dataset's spatial records.
-import { RCNM, type S101Dataset, type SpatialRef } from './s101.ts'
+import { RCNM, type Mask, type S101Dataset, type SpatialRef } from './s101.ts'
 
 export type Coord = [number, number]
 
@@ -33,6 +33,41 @@ export function lineCoords(
     }
   } else coords = []
   return ref.ornt === 2 ? coords.slice().reverse() : coords
+}
+
+/**
+ * The lines and boundaries of `refs` without their masked curves. What is left
+ * of a ring or composite curve stays joined up to the next masked curve.
+ */
+export function unmaskedLines(ds: S101Dataset, refs: SpatialRef[], masks: Mask[]): Coord[][] {
+  const key = (r: { rrnm: number; rrid: number }) => `${r.rrnm}|${r.rrid}`
+  const masked = new Set(masks.map(key))
+  const lines: Coord[][] = []
+  let line: Coord[] | undefined
+  const add = (ref: SpatialRef, reversed: boolean) => {
+    if (masked.has(key(ref))) {
+      line = undefined
+      return
+    }
+    const backward = reversed !== (ref.ornt === 2)
+    if (ref.rrnm === RCNM.composite) {
+      const parts = ds.composites.get(ref.rrid)?.refs ?? []
+      for (const part of backward ? parts.slice().reverse() : parts) add(part, backward)
+      return
+    }
+    const coords = lineCoords(ds, { ...ref, ornt: backward ? 2 : 1 })
+    if (!coords.length) return
+    if (line) line.push(...coords.slice(1))
+    else lines.push((line = coords))
+  }
+  const paths = refs.flatMap((r) =>
+    r.rrnm === RCNM.surface ? (ds.surfaces.get(r.rrid)?.refs ?? []) : [r]
+  )
+  for (const path of paths) {
+    line = undefined
+    add(path, false)
+  }
+  return lines
 }
 
 const KIND_RCNM: Record<string, number> = {
