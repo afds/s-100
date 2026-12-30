@@ -130,6 +130,19 @@ test('a mask leaves the fill of an area as it is', () => {
   assert.deepEqual(masked.getGeometry()?.getExtent(), plain.getGeometry()?.getExtent())
 })
 
+test('a mask indicator the standard does not define masks nothing', () => {
+  assert.deepEqual(lines(square([mask(RCNM.curve, 4, 255)])), [
+    [
+      [0, 0],
+      [9, 0],
+      [9, 9],
+      [0, 9],
+      [0, 0]
+    ],
+    HOLE
+  ])
+})
+
 test('a feature with every curve masked draws no line', () => {
   const masks = [mask(RCNM.composite, 1), mask(RCNM.curve, 5)]
   assert.deepEqual(drawn(square(masks), LINE), [])

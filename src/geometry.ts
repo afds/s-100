@@ -41,7 +41,8 @@ export function lineCoords(
  */
 export function unmaskedLines(ds: S101Dataset, refs: SpatialRef[], masks: Mask[]): Coord[][] {
   const key = (r: { rrnm: number; rrid: number }) => `${r.rrnm}|${r.rrid}`
-  const masked = new Set(masks.map(key))
+  // Converted S-57 data can hold 255, there "masking is not relevant".
+  const masked = new Set(masks.filter((m) => m.mind === 1 || m.mind === 2).map(key))
   const lines: Coord[][] = []
   let line: Coord[] | undefined
   const add = (ref: SpatialRef, reversed: boolean) => {
