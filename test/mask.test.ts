@@ -81,15 +81,44 @@ test('a boundary leaves out its masked curves and joins the others', () => {
   ])
   assert.deepEqual(lines(square([mask(RCNM.curve, 2, 2)])), [
     [
+      [9, 9],
+      [0, 9],
+      [0, 0],
+      [9, 0]
+    ],
+    HOLE
+  ])
+})
+
+test('a ring with several masked curves joins only across its start', () => {
+  assert.deepEqual(lines(square([mask(RCNM.curve, 2), mask(RCNM.curve, 4)])), [
+    [
       [0, 0],
       [9, 0]
     ],
     [
       [9, 9],
-      [0, 9],
-      [0, 0]
+      [0, 9]
     ],
     HOLE
+  ])
+})
+
+test('an open line stays apart at a masked curve', () => {
+  const ds = square([mask(RCNM.curve, 2)], [ref(RCNM.composite, 2)])
+  ds.composites.set(2, {
+    refs: [ref(RCNM.curve, 1), ref(RCNM.curve, 2), ref(RCNM.curve, 3, 2)],
+    inas: []
+  })
+  assert.deepEqual(lines(ds), [
+    [
+      [0, 0],
+      [9, 0]
+    ],
+    [
+      [9, 9],
+      [0, 9]
+    ]
   ])
 })
 
@@ -101,13 +130,10 @@ test('a composite curve run backwards keeps its direction around a mask', () => 
   const ds = square([mask(RCNM.curve, 3)], [ref(RCNM.composite, 1, 2)])
   assert.deepEqual(lines(ds), [
     [
-      [0, 0],
-      [0, 9]
-    ],
-    [
       [9, 9],
       [9, 0],
-      [0, 0]
+      [0, 0],
+      [0, 9]
     ]
   ])
 })
@@ -120,6 +146,23 @@ test('a line along curves the rule names leaves out the masked ones', () => {
       [9, 9],
       [9, 0]
     ]
+  ])
+})
+
+test('a curve the rule names is left out with the masked composite curve it is part of', () => {
+  const named = `SpatialReference:Curve|1;SpatialReference:Curve|5;${LINE}`
+  const masks = [mask(RCNM.composite, 1)]
+  assert.deepEqual(lines(square(masks), named), [HOLE])
+
+  // An unmasked part of the feature runs along the curve as well.
+  const shared = square(masks, [ref(RCNM.surface, 1), ref(RCNM.composite, 2)])
+  shared.composites.set(2, { refs: [ref(RCNM.curve, 1)], inas: [] })
+  assert.deepEqual(lines(shared, named), [
+    [
+      [0, 0],
+      [9, 0]
+    ],
+    HOLE
   ])
 })
 

@@ -117,7 +117,7 @@ function geometriesFor(
       ...parseSpatialId(id),
       ornt: item.spatialForward?.[i] === false ? 2 : 1
     }))
-    const lines = unmaskedLines(ds, refs.length ? refs : f.spas, f.masks)
+    const lines = unmaskedLines(ds, f, refs.length ? refs : undefined)
     return lines.length ? [toOl({ type: 'LineString', lines })] : []
   }
   return itemGeometries(item, own, (id) =>
